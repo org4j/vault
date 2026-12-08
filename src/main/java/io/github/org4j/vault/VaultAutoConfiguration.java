@@ -2,6 +2,7 @@ package io.github.org4j.vault;
 
 import io.github.org4j.masking.Masking;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Objects;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -39,9 +40,9 @@ public class VaultAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnProperty(prefix = VaultConstants.SIGNING_KEYS_PREFIX, name = "path")
   SigningKeys signingKeys(VaultSecrets vaultSecrets, VaultSigningKeysProperties properties) {
-    var field =
+    String field =
         Objects.requireNonNull(properties.field(), VaultConstants.SIGNING_KEYS_FIELD_MISSING);
-    var ttl =
+    Duration ttl =
         Objects.requireNonNull(
             properties.cacheTtl(), VaultConstants.SIGNING_KEYS_CACHE_TTL_MISSING);
     return new SigningKeys(
@@ -57,7 +58,7 @@ public class VaultAutoConfiguration {
   @ConditionalOnMissingBean
   @ConditionalOnProperty(prefix = VaultConstants.CLIENTS_PREFIX, name = "path")
   ClientRegistry clientRegistry(VaultSecrets vaultSecrets, VaultClientsProperties properties) {
-    var ttl =
+    Duration ttl =
         Objects.requireNonNull(properties.cacheTtl(), VaultConstants.CLIENTS_CACHE_TTL_MISSING);
     return new ClientRegistry(
         vaultSecrets, Objects.requireNonNull(properties.path()), ttl, Clock.systemUTC());

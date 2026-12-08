@@ -1,6 +1,6 @@
 package io.github.org4j.vault;
 
-import io.github.org4j.error.StatusThrowable;
+import io.github.org4j.error.exception.StatusThrowable;
 
 /** {@link VaultTransit}'s errors, defined in the library's own {@code vault-exception.yaml}. */
 public enum VaultExceptionStatus implements StatusThrowable {

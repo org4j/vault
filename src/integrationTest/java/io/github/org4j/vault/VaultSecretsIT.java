@@ -42,7 +42,8 @@ class VaultSecretsIT {
   }
 
   private static void put(String path, String key) throws Exception {
-    var result = VAULT.execInContainer("vault", "kv", "put", "secret/" + path, "signingKey=" + key);
+    org.testcontainers.containers.Container.ExecResult result =
+        VAULT.execInContainer("vault", "kv", "put", "secret/" + path, "signingKey=" + key);
     assertThat(result.getExitCode()).as(result.getStderr()).isZero();
   }
 
@@ -53,7 +54,7 @@ class VaultSecretsIT {
     withToken("test")
         .run(
             context -> {
-              var secrets = context.getBean(VaultSecrets.class);
+              VaultSecrets secrets = context.getBean(VaultSecrets.class);
               assertThat(secrets.get("merchants/shop-1")).contains(Map.of("signingKey", "two"));
               assertThat(secrets.get("merchants/none")).isEmpty();
             });
@@ -65,9 +66,9 @@ class VaultSecretsIT {
         .withPropertyValues("org4j.vault.clients.path=registry", "org4j.vault.clients.cache-ttl=0s")
         .run(
             context -> {
-              var registry = context.getBean(ClientRegistry.class);
+              ClientRegistry registry = context.getBean(ClientRegistry.class);
               assertThat(registry.find("caller-a")).isEmpty();
-              var added =
+              org.testcontainers.containers.Container.ExecResult added =
                   VAULT.execInContainer(
                       "vault", "kv", "put", "secret/registry", "caller-a=opaque record");
               assertThat(added.getExitCode()).as(added.getStderr()).isZero();
@@ -90,7 +91,7 @@ class VaultSecretsIT {
   void appRoleSignsIn() throws Exception {
     put("merchants/shop-2", "approle");
     // The app's role may only read secrets, as in a real Vault.
-    var policy =
+    org.testcontainers.containers.Container.ExecResult policy =
         VAULT.execInContainer(
             "sh",
             "-c",
@@ -98,8 +99,8 @@ class VaultSecretsIT {
                 + " | vault policy write read-secrets -");
     assertThat(policy.getExitCode()).as(policy.getStderr()).isZero();
     vault("write", "auth/approle/role/demo", "token_policies=read-secrets");
-    var roleId = read("auth/approle/role/demo/role-id", "role_id");
-    var secretId = write("auth/approle/role/demo/secret-id", "secret_id");
+    String roleId = read("auth/approle/role/demo/role-id", "role_id");
+    String secretId = write("auth/approle/role/demo/secret-id", "secret_id");
     app(
             "spring.cloud.vault.authentication=APPROLE",
             "spring.cloud.vault.app-role.role-id=" + roleId,
@@ -144,7 +145,7 @@ class VaultSecretsIT {
   @Test
   void anUnreachableVaultFailsClosed() throws Exception {
     int port;
-    try (var free = new ServerSocket(0)) {
+    try (ServerSocket free = new ServerSocket(0)) {
       port = free.getLocalPort(); // nothing listens there once it is closed
     }
     app(
@@ -167,7 +168,7 @@ class VaultSecretsIT {
             "org4j.vault.signing-keys.field=signingKey", "org4j.vault.signing-keys.cache-ttl=1s")
         .run(
             context -> {
-              var keys = context.getBean(SigningKeys.class);
+              SigningKeys keys = context.getBean(SigningKeys.class);
               assertThat(keys.find("shop-3")).contains(bytes("first"));
               put("merchants/shop-3", encode("second"));
               assertThat(keys.find("shop-3")).as("within the TTL").contains(bytes("first"));
@@ -185,10 +186,10 @@ class VaultSecretsIT {
   }
 
   private static String vault(String... command) throws Exception {
-    var full = new String[command.length + 1];
+    String[] full = new String[command.length + 1];
     full[0] = "vault";
     System.arraycopy(command, 0, full, 1, command.length);
-    var result = VAULT.execInContainer(full);
+    org.testcontainers.containers.Container.ExecResult result = VAULT.execInContainer(full);
     assertThat(result.getExitCode()).as(result.getStderr()).isZero();
     return result.getStdout().strip();
   }

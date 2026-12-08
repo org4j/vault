@@ -3,7 +3,7 @@ package io.github.org4j.vault;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.org4j.error.GeneralException;
+import io.github.org4j.error.exception.GeneralException;
 import java.util.ResourceBundle;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -57,13 +57,13 @@ class VaultTransitIT {
     app()
         .run(
             context -> {
-              var transit = context.getBean(VaultTransit.class);
-              var sealed = transit.encrypt(DATA, ROW_A, "secret value");
+              VaultTransit transit = context.getBean(VaultTransit.class);
+              String sealed = transit.encrypt(DATA, ROW_A, "secret value");
               assertThat(sealed).startsWith("vault:v1:").doesNotContain("secret value");
               assertThat(transit.decrypt(DATA, ROW_A, sealed)).isEqualTo("secret value");
               assertThatThrownBy(() -> transit.decrypt(DATA, ROW_B, sealed))
                   .satisfies(e -> fails(e, VaultExceptionStatus.VAULT_TRANSIT_REFUSED));
-              var tampered = sealed.substring(0, sealed.length() - 4) + "AAA=";
+              String tampered = sealed.substring(0, sealed.length() - 4) + "AAA=";
               assertThatThrownBy(() -> transit.decrypt(DATA, ROW_A, tampered))
                   .satisfies(e -> fails(e, VaultExceptionStatus.VAULT_TRANSIT_REFUSED));
             });
@@ -74,14 +74,14 @@ class VaultTransitIT {
     app()
         .run(
             context -> {
-              var transit = context.getBean(VaultTransit.class);
-              var sealed = transit.encrypt(DATA, ROW_A, "rotated value");
-              var rotated =
+              VaultTransit transit = context.getBean(VaultTransit.class);
+              String sealed = transit.encrypt(DATA, ROW_A, "rotated value");
+              org.testcontainers.containers.Container.ExecResult rotated =
                   VAULT.execInContainer("vault", "write", "-f", "transit/keys/" + DATA + "/rotate");
               assertThat(rotated.getExitCode()).as(rotated.getStderr()).isZero();
-              var latest = transit.latestPrefix(DATA);
+              String latest = transit.latestPrefix(DATA);
               assertThat(sealed).doesNotStartWith(latest);
-              var moved = transit.rewrap(DATA, ROW_A, sealed);
+              String moved = transit.rewrap(DATA, ROW_A, sealed);
               assertThat(moved).startsWith(latest);
               assertThat(transit.decrypt(DATA, ROW_A, moved)).isEqualTo("rotated value");
             });
@@ -92,8 +92,8 @@ class VaultTransitIT {
     app()
         .run(
             context -> {
-              var transit = context.getBean(VaultTransit.class);
-              var first = transit.hmac(INDEX, 1, "31234567890123");
+              VaultTransit transit = context.getBean(VaultTransit.class);
+              String first = transit.hmac(INDEX, 1, "31234567890123");
               assertThat(first).startsWith("vault:v1:");
               assertThat(transit.hmac(INDEX, 1, "31234567890123")).isEqualTo(first);
               assertThat(transit.hmac(INDEX, 1, "31234567890124")).isNotEqualTo(first);
@@ -115,7 +115,7 @@ class VaultTransitIT {
     app()
         .run(
             context -> {
-              var transit = context.getBean(VaultTransit.class);
+              VaultTransit transit = context.getBean(VaultTransit.class);
               assertThatThrownBy(() -> transit.latestPrefix("no-such-key"))
                   .satisfies(e -> fails(e, VaultExceptionStatus.VAULT_TRANSIT_REFUSED));
               assertThatThrownBy(() -> transit.decrypt("no-such-key", ROW_A, "vault:v1:AAAA"))

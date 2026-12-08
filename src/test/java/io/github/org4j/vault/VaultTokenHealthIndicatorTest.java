@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.vault.VaultException;
 import org.springframework.vault.core.VaultTemplate;
@@ -25,7 +26,7 @@ class VaultTokenHealthIndicatorTest {
   void downWhenVaultRefusesTheTokenWithoutQuotingIt() {
     when(vault.read("auth/token/lookup-self"))
         .thenThrow(new VaultException("permission denied s.secret"));
-    var health = indicator.health();
+    Health health = indicator.health();
     assertThat(health.getStatus()).isEqualTo(Status.DOWN);
     assertThat(health.getDetails()).containsEntry("error", "VaultException");
     assertThat(health.getDetails().toString()).doesNotContain("s.secret");

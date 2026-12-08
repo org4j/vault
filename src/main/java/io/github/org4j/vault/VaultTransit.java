@@ -1,6 +1,6 @@
 package io.github.org4j.vault;
 
-import io.github.org4j.error.GeneralException;
+import io.github.org4j.error.exception.GeneralException;
 import io.github.org4j.masking.Masking;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
@@ -15,6 +15,7 @@ import org.springframework.vault.support.Ciphertext;
 import org.springframework.vault.support.Plaintext;
 import org.springframework.vault.support.VaultHmacRequest;
 import org.springframework.vault.support.VaultTransitContext;
+import org.springframework.vault.support.VaultTransitKey;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
@@ -69,7 +70,7 @@ public class VaultTransit {
 
   /** The prefix of a value sealed with the key's latest version, {@code vault:v<n>:}. */
   public String latestPrefix(String key) {
-    var found = vault(() -> transit.getKey(key));
+    VaultTransitKey found = vault(() -> transit.getKey(key));
     if (found == null) {
       log.warn(VaultConstants.TRANSIT_KEY_MISSING, key);
       throw new GeneralException(VaultExceptionStatus.VAULT_TRANSIT_REFUSED);
@@ -113,7 +114,7 @@ public class VaultTransit {
   // Vault may quote the plaintext or the context back; a card number goes even when the app's
   // rules don't name it.
   private String masked(@Nullable String message) {
-    var text = masking.text(message);
+    String text = masking.text(message);
     if (text == null || text.isBlank()) {
       return "";
     }
@@ -123,7 +124,7 @@ public class VaultTransit {
   }
 
   private static boolean refused(Exception e) {
-    var cause = e instanceof HttpClientErrorException ? e : e.getCause();
+    Throwable cause = e instanceof HttpClientErrorException ? e : e.getCause();
     return cause instanceof HttpClientErrorException client
         && VaultConstants.TRANSIT_REFUSED_STATUSES.contains(client.getStatusCode().value());
   }

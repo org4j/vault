@@ -7,7 +7,9 @@ import java.util.ResourceBundle;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.vault.VaultContainer;
@@ -39,8 +41,8 @@ class VaultConfigIT {
 
   @Test
   void secretsBindLikeAnyProperty() {
-    try (var context = app("vault://secret/test").run()) {
-      var environment = context.getEnvironment();
+    try (ConfigurableApplicationContext context = app("vault://secret/test").run()) {
+      ConfigurableEnvironment environment = context.getEnvironment();
       assertThat(environment.getProperty("example.key"))
           .isEqualTo("bG9jYWwtb25seS1rZXktZm9yLWNhcmQtZGF0YS1rMSE=");
       assertThat(environment.getProperty("org4j.otp.secret")).isEqualTo("from-vault");
@@ -49,7 +51,7 @@ class VaultConfigIT {
 
   @Test
   void aMissingPathLeavesItsPropertiesUnset() {
-    try (var context = app("vault://secret/missing").run()) {
+    try (ConfigurableApplicationContext context = app("vault://secret/missing").run()) {
       assertThat(context.getEnvironment().getProperty("org4j.otp.secret")).isNull();
     }
   }
@@ -66,7 +68,7 @@ class VaultConfigIT {
 
   @Test
   void anUnreachableVaultIsSkippedWhenOptionalAndNotFailFast() {
-    try (var context =
+    try (ConfigurableApplicationContext context =
         app("optional:vault://secret/test")
             .properties(
                 "spring.cloud.vault.uri=http://localhost:1", "spring.cloud.vault.fail-fast=false")
