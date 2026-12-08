@@ -37,12 +37,12 @@ public class ClientRegistry {
 
   /** Every client's record, by client id. */
   public Map<String, String> all() {
-    var now = clock.instant();
-    var last = read;
+    Instant now = clock.instant();
+    ClientRegistry.Read last = read;
     if (last != null && now.isBefore(last.until())) {
       return last.clients();
     }
-    var clients = Map.copyOf(vault.get(path).orElse(Map.of()));
+    Map<String, String> clients = Map.copyOf(vault.get(path).orElse(Map.of()));
     read = new Read(clients, now.plus(ttl));
     return clients;
   }

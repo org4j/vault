@@ -53,7 +53,7 @@ class SigningKeysTest {
     vaultHas(KEY);
     keys.find("shop-1");
     clock.advance(TTL.plusSeconds(1));
-    var rotated = "rotated-key".getBytes(StandardCharsets.UTF_8);
+    byte[] rotated = "rotated-key".getBytes(StandardCharsets.UTF_8);
     vaultHas(rotated);
     assertThat(keys.find("shop-1")).contains(rotated);
     verify(vault, times(2)).get("merchants/shop-1");
@@ -92,10 +92,10 @@ class SigningKeysTest {
 
   @Test
   void aBurstOfDistinctClientsKeepsAtMostMaxEntries() {
-    var boundedKeys = keys(5);
+    SigningKeys boundedKeys = keys(5);
     for (int i = 1; i <= 20; i++) {
-      var id = "shop-" + i;
-      var rawKey = ("key-" + i).getBytes(StandardCharsets.UTF_8);
+      String id = "shop-" + i;
+      byte[] rawKey = ("key-" + i).getBytes(StandardCharsets.UTF_8);
       when(vault.get("merchants/" + id))
           .thenReturn(
               Optional.of(Map.of("signingKey", Base64.getEncoder().encodeToString(rawKey))));
@@ -106,10 +106,10 @@ class SigningKeysTest {
 
   @Test
   void theLeastRecentlyUsedKeyGoesFirst() {
-    var boundedKeys = keys(3);
+    SigningKeys boundedKeys = keys(3);
     for (int i = 1; i <= 3; i++) {
-      var id = "shop-" + i;
-      var rawKey = ("key-" + i).getBytes(StandardCharsets.UTF_8);
+      String id = "shop-" + i;
+      byte[] rawKey = ("key-" + i).getBytes(StandardCharsets.UTF_8);
       when(vault.get("merchants/" + id))
           .thenReturn(
               Optional.of(Map.of("signingKey", Base64.getEncoder().encodeToString(rawKey))));
@@ -118,7 +118,7 @@ class SigningKeysTest {
     assertThat(boundedKeys.cacheSize()).isEqualTo(3);
 
     boundedKeys.find("shop-1");
-    var key4 = "key-4".getBytes(StandardCharsets.UTF_8);
+    byte[] key4 = "key-4".getBytes(StandardCharsets.UTF_8);
     when(vault.get("merchants/shop-4"))
         .thenReturn(Optional.of(Map.of("signingKey", Base64.getEncoder().encodeToString(key4))));
     boundedKeys.find("shop-4");

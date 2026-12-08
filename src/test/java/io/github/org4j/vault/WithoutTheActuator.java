@@ -3,6 +3,7 @@ package io.github.org4j.vault;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.vault.authentication.TokenAuthentication;
 import org.springframework.vault.client.VaultEndpoint;
@@ -25,7 +26,8 @@ public final class WithoutTheActuator {
 
   /** Starts the app and names its {@link VaultSecrets} beans. */
   public static String start() {
-    try (var context = new SpringApplicationBuilder(App.class).web(WebApplicationType.NONE).run()) {
+    try (ConfigurableApplicationContext context =
+        new SpringApplicationBuilder(App.class).web(WebApplicationType.NONE).run()) {
       return String.join(",", context.getBeanNamesForType(VaultSecrets.class));
     }
   }

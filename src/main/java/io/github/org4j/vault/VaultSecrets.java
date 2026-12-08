@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.vault.VaultException;
 import org.springframework.vault.core.VaultOperations;
 import org.springframework.vault.core.VaultVersionedKeyValueOperations;
+import org.springframework.vault.support.Versioned;
 import org.springframework.web.client.RestClientException;
 
 /** Reads secrets from a KV version 2 mount, read only. */
@@ -25,11 +26,11 @@ public class VaultSecrets {
    */
   public Optional<Map<String, String>> get(String path) {
     try {
-      var versioned = kv.get(path);
+      Versioned<Map<String, Object>> versioned = kv.get(path);
       if (versioned == null || !versioned.hasData()) {
         return Optional.empty();
       }
-      var secret = new LinkedHashMap<String, String>();
+      LinkedHashMap<String, String> secret = new LinkedHashMap<String, String>();
       versioned.getRequiredData().forEach((key, value) -> secret.put(key, String.valueOf(value)));
       return Optional.of(secret);
     } catch (VaultException | RestClientException e) {

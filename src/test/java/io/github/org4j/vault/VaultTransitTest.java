@@ -8,7 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.github.org4j.error.GeneralException;
+import io.github.org4j.error.exception.GeneralException;
 import io.github.org4j.masking.Masking;
 import io.github.org4j.masking.MaskingRules;
 import java.util.List;
@@ -59,8 +59,8 @@ class VaultTransitTest {
 
   @Test
   void sanitizesQualifiedContextAndSecretFieldInWarningLog(CapturedOutput output) {
-    var masking = new Masking(MaskingRules.of(List.of("pan", "secret")));
-    var transit = new VaultTransit(vaultOperations, "transit", masking);
+    Masking masking = new Masking(MaskingRules.of(List.of("pan", "secret")));
+    VaultTransit transit = new VaultTransit(vaultOperations, "transit", masking);
 
     when(transitOperations.decrypt(eq("card-key"), any(Ciphertext.class)))
         .thenThrow(
@@ -118,7 +118,7 @@ class VaultTransitTest {
 
   private Object statusFor(RuntimeException failure) {
     when(transitOperations.encrypt(eq("key"), any(Plaintext.class))).thenThrow(failure);
-    var thrown =
+    GeneralException thrown =
         catchThrowableOfType(
             GeneralException.class, () -> vaultTransit.encrypt("key", "ctx", "val"));
     return thrown.getStatus();

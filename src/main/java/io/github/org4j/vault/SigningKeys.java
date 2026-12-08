@@ -74,15 +74,15 @@ public class SigningKeys {
     if (!CLIENT_ID.matcher(clientId).matches()) {
       return Optional.empty();
     }
-    var now = clock.instant();
-    var cached = cache.get(clientId);
+    Instant now = clock.instant();
+    SigningKeys.Cached cached = cache.get(clientId);
     if (cached != null) {
       if (now.isBefore(cached.until)) {
         return Optional.of(cached.key.clone());
       }
       cache.remove(clientId);
     }
-    var key =
+    Optional<byte[]> key =
         vault
             .get(path.formatted(clientId))
             .map(secret -> secret.get(field))
